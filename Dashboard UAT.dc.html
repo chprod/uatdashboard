@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="robots" content="noindex, nofollow">
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0A1F44"/><rect x="30" y="58" width="10" height="12" fill="#E8710A"/><rect x="45" y="46" width="10" height="24" fill="#FFFFFF"/><rect x="60" y="32" width="10" height="38" fill="#FFFFFF"/></svg></template>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="./uat-parser.js"></script>
+<script src="./image-slot.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F2F5F9;-webkit-font-smoothing:antialiased}
+a{color:#163A6B}
+a:hover{color:#B9500A}
+button,select,input{font:inherit}
+@keyframes uatspin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#F2F5F9;color:#0A1F44;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums" onDragOver="{{ onDragOver }}" onDragLeave="{{ onDragLeave }}" onDrop="{{ onDrop }}">
+  <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none" aria-hidden="true" tabindex="-1">
+
+  <header style="background:#0A1F44;color:#FFFFFF;border-bottom:4px solid #E8710A">
+    <div style="max-width:1440px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:18px;min-width:0">
+        <div style="width:156px;height:48px;flex:none;background:#163A6B;border:1px dashed #6F87AD;border-radius:8px;padding:3px;display:flex">
+          <image-slot id="logo-chedraui" shape="rounded" radius="6" fit="contain" placeholder="Logotipo oficial" style="width:100%;height:100%"></image-slot>
+        </div>
+        <div style="min-width:0">
+          <div style="font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#C9D4E5">Uso interno · Pruebas de aceptación</div>
+          <h1 style="margin:0;font-size:22px;font-weight:600;line-height:1.2;color:#FFFFFF">Avance de pruebas UAT</h1>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center">
+        <sc-if value="{{ hasData }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0;max-width:360px">
+            <div style="font-size:14px;font-weight:600;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ v.fileName }}">{{ v.fileName }}</div>
+            <div style="font-size:13px;color:#C9D4E5">Actualizado en el dashboard: {{ v.loadedTxt }}</div>
+          </div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid #3E5C8A;border-radius:999px;font-size:13px;color:#DCE4F0" title="La sincronización con SharePoint requiere configurar autenticación de Microsoft en el servidor. Mientras tanto, los datos se actualizan cargando el Excel.">
+          <span style="width:8px;height:8px;border-radius:50%;border:2px solid #C9D4E5;flex:none"></span>
+          <span>SharePoint: sin conexión configurada · carga manual</span>
+        </div>
+        <button onClick="{{ pick }}" style="display:flex;align-items:center;gap:8px;background:#B9500A;color:#FFFFFF;border:0;border-radius:8px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;min-height:44px" style-hover="background:#9E4308">
+          <span style="font-size:18px;line-height:1">↑</span>
+          <span>Subir archivo Excel</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1440px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:20px">
+
+    <sc-if value="{{ hasLoadErr }}" hint-placeholder-val="{{ false }}">
+      <section role="alert" style="background:#FFFFFF;border:2px solid #B42318;border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="flex:none;width:28px;height:28px;border-radius:50%;background:#B42318;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700">!</span>
+            <div>
+              <div style="font-size:17px;font-weight:700;color:#9A1B12">No se actualizaron los datos</div>
+              <div style="font-size:14px;color:#44546E">El archivo {{ loadErr.name }} no pasó la validación.</div>
+            </div>
+          </div>
+          <button onClick="{{ dismissErr }}" style="background:transparent;border:1px solid #D6DEE9;border-radius:8px;padding:8px 12px;cursor:pointer;color:#0A1F44;min-height:40px">Cerrar</button>
+        </div>
+        <ul style="margin:0;padding-left:52px;display:flex;flex-direction:column;gap:4px">
+          <sc-for list="{{ loadErr.errors }}" as="e" hint-placeholder-count="1">
+            <li style="color:#0A1F44">{{ e.t }}</li>
+          </sc-for>
+        </ul>
+        <div style="padding-left:40px;font-size:14px;color:#44546E;font-weight:500">{{ loadErr.keepTxt }}</div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ noData }}" hint-placeholder-val="{{ true }}">
+      <section style="background:#FFFFFF;border:2px dashed {{ dropBorder }};border-radius:16px;padding:56px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px">
+        <div style="width:64px;height:64px;border-radius:16px;background:#E8EEF8;color:#163A6B;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600">↑</div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-width:620px">
+          <h2 style="margin:0;font-size:26px;font-weight:600;color:#0A1F44">Carga el Excel de avance UAT</h2>
+          <p style="margin:0;font-size:16px;color:#44546E;text-wrap:pretty">Sube el archivo “web Sprint PI4 - 2026 Iteration 4.3.xlsx” (o una versión más reciente). El tablero calculará todas las cifras a partir de sus hojas; no se muestran datos de ejemplo.</p>
+        </div>
+        <button onClick="{{ pick }}" style="display:flex;align-items:center;gap:8px;background:#B9500A;color:#FFFFFF;border:0;border-radius:8px;padding:13px 22px;font-size:16px;font-weight:600;cursor:pointer;min-height:48px" style-hover="background:#9E4308">Subir archivo Excel</button>
+        <div style="font-size:14px;color:#44546E">o arrastra el archivo .xlsx a esta ventana</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%;max-width:880px;margin-top:8px;text-align:left">
+          <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-weight:600">Registro</div><div style="font-size:13px;color:#44546E">Obligatoria · resultados por historia</div></div>
+          <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-weight:600">Avance</div><div style="font-size:13px;color:#44546E">Contraste de porcentajes</div></div>
+          <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-weight:600">Fallados y corregidos</div><div style="font-size:13px;color:#44546E">Estado y severidad de defectos</div></div>
+          <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-weight:600">Gráficas</div><div style="font-size:13px;color:#44546E">Solo referencia visual</div></div>
+        </div>
+        <div style="font-size:13px;color:#44546E;max-width:620px">El archivo se procesa en este navegador y no se envía a ningún servidor.</div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ hasData }}" hint-placeholder-val="{{ false }}">
+
+      <section aria-label="Estado general" style="background:{{ v.status.bg }};border:1px solid {{ v.status.border }};border-radius:14px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px 36px;align-items:center">
+        <div style="display:flex;align-items:center;gap:16px;min-width:240px">
+          <div aria-hidden="true" style="width:56px;height:56px;border-radius:50%;background:{{ v.status.fg }};color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;flex:none">{{ v.status.glyph }}</div>
+          <div>
+            <div style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:{{ v.status.fg }}">Estado general · {{ v.storiesN }} historias</div>
+            <div style="font-size:32px;font-weight:700;line-height:1.1;color:{{ v.status.fg }}">{{ v.status.label }}</div>
+          </div>
+        </div>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;flex:1;min-width:260px">
+          <sc-for list="{{ v.status.reasons }}" as="r" hint-placeholder-count="2">
+            <li style="display:flex;gap:8px;color:{{ v.status.fg }};font-size:15px"><span aria-hidden="true">•</span><span>{{ r.t }}</span></li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{ v.status.listo }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:8px 14px;border-radius:8px;background:#155C34;color:#FFFFFF;font-weight:600">✓ Listo para liberar · visto bueno registrado en el Excel</div>
+        </sc-if>
+      </section>
+
+      <section aria-label="Filtros" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end">
+        <label style="display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1;max-width:360px">
+          <span style="font-size:13px;font-weight:600;color:#44546E">Historia de usuario</span>
+          <select value="{{ fHist }}" onChange="{{ onHist }}" style="min-height:42px;border:1px solid #B8C5D6;border-radius:8px;padding:0 10px;background:#FFFFFF;color:#0A1F44">
+            <option value="">Todas las historias</option>
+            <sc-for list="{{ v.histOptions }}" as="o" hint-placeholder-count="0">
+              <option value="{{ o.value }}">{{ o.label }}</option>
+            </sc-for>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;min-width:220px">
+          <span style="font-size:13px;font-weight:600;color:#44546E">Estado de la historia</span>
+          <select value="{{ fStory }}" onChange="{{ onStory }}" style="min-height:42px;border:1px solid #B8C5D6;border-radius:8px;padding:0 10px;background:#FFFFFF;color:#0A1F44">
+            <option value="">Todos</option>
+            <option value="pe">Con pendientes por ejecutar</option>
+            <option value="pv">Con pendientes por validar</option>
+            <option value="fal">Con casos fallados</option>
+            <option value="ok">Sin pendientes ni fallas</option>
+            <option value="inc">Con inconsistencias de datos</option>
+          </select>
+        </label>
+        <sc-if value="{{ v.defFilterAvail }}" hint-placeholder-val="{{ false }}">
+          <label style="display:flex;flex-direction:column;gap:4px;min-width:200px">
+            <span style="font-size:13px;font-weight:600;color:#44546E">Estado del defecto</span>
+            <select value="{{ fDef }}" onChange="{{ onDef }}" style="min-height:42px;border:1px solid #B8C5D6;border-radius:8px;padding:0 10px;background:#FFFFFF;color:#0A1F44">
+              <option value="">Todos</option>
+              <option value="abierto">Pendientes de corregir</option>
+              <option value="corregido">Corregidos</option>
+              <option value="none">Sin estado indicado</option>
+            </select>
+          </label>
+        </sc-if>
+        <sc-if value="{{ v.sevFilterAvail }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:13px;font-weight:600;color:#44546E">Severidad</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <sc-for list="{{ sevChips }}" as="c" hint-placeholder-count="4">
+                <button onClick="{{ c.onClick }}" aria-pressed="{{ c.pressed }}" style="min-height:42px;min-width:56px;padding:0 12px;border-radius:8px;border:1px solid {{ c.border }};background:{{ c.bg }};color:{{ c.fg }};font-weight:600;cursor:pointer">{{ c.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:12px;margin-left:auto;min-height:42px">
+          <span style="font-size:14px;color:#44546E">{{ v.shownTxt }}</span>
+          <sc-if value="{{ v.filtered }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ clearFilters }}" style="min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #B8C5D6;background:#FFFFFF;color:#163A6B;font-weight:600;cursor:pointer">Limpiar filtros</button>
+          </sc-if>
+        </div>
+      </section>
+
+      <section aria-label="Indicadores" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px">
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Avance de ejecución</div>
+          <div style="font-size:34px;font-weight:700;line-height:1.1">{{ v.kpi.avTxt }}</div>
+          <div style="height:8px;border-radius:4px;background:#E3E9F1;overflow:hidden"><div style="height:100%;width:{{ v.kpi.avW }};background:#163A6B"></div></div>
+          <div style="font-size:14px;color:#44546E">{{ v.kpi.ejeTxt }} ejecutados de {{ v.kpi.disTxt }} diseñados</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Casos exitosos</div>
+          <div style="font-size:34px;font-weight:700;line-height:1.1">{{ v.kpi.exiTxt }}</div>
+          <div style="font-size:14px;color:#44546E">Tasa de éxito {{ v.kpi.exiRate }}</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Casos fallados</div>
+          <div style="font-size:34px;font-weight:700;line-height:1.1">{{ v.kpi.falTxt }}</div>
+          <div style="font-size:14px;color:#44546E">Tasa de fallas {{ v.kpi.falRate }}</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Fallas abiertas</div>
+          <div style="font-size:34px;font-weight:700;line-height:1.1">{{ v.kpi.openTxt }}</div>
+          <div style="font-size:14px;color:#44546E">{{ v.kpi.openSub }}</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px;border-top:4px solid #163A6B">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Pendientes por ejecutar</div>
+          <div style="font-size:34px;font-weight:700;line-height:1.1">{{ v.kpi.peTxt }}</div>
+          <div style="font-size:14px;color:#44546E">Diseñados que aún no se ejecutan</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px;border-top:4px dashed #E8710A">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Pendientes por validar</div>
+          <div style="font-size:34px;font-weight:700;line-height:1.1">{{ v.kpi.pvTxt }}</div>
+          <div style="font-size:14px;color:#44546E">{{ v.kpi.pvSub }}</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;font-weight:600;color:#44546E">Fallas críticas y altas</div>
+          <div style="display:flex;gap:20px;align-items:baseline">
+            <div><div style="font-size:34px;font-weight:700;line-height:1.1;color:#9A1B12">{{ v.kpi.s1Txt }}</div><div style="font-size:13px;font-weight:600;color:#9A1B12">S1 · Crítica</div></div>
+            <div><div style="font-size:34px;font-weight:700;line-height:1.1;color:#A3400B">{{ v.kpi.s2Txt }}</div><div style="font-size:13px;font-weight:600;color:#A3400B">S2 · Alta</div></div>
+          </div>
+          <div style="font-size:13px;color:#44546E">{{ v.kpi.critSub }}</div>
+        </div>
+      </section>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;align-items:start">
+        <section aria-label="Alertas" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+            <h2 style="margin:0;font-size:18px;font-weight:600">Alertas</h2>
+            <span style="font-size:13px;color:#44546E">{{ alertsCountTxt }} · todas las historias</span>
+          </div>
+          <sc-if value="{{ v.alertsNone }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:14px;border-radius:8px;background:#E6F4EC;color:#155C34;font-weight:500">✓ Sin alertas: no hay fallas S1/S2, pendientes ni inconsistencias.</div>
+          </sc-if>
+          <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ v.alerts }}" as="a" hint-placeholder-count="4">
+              <li style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:{{ a.row }}">
+                <span style="flex:none;min-width:58px;text-align:center;padding:3px 6px;border-radius:5px;background:{{ a.bg }};color:{{ a.fg }};font-size:12px;font-weight:700;letter-spacing:.04em">{{ a.tag }}</span>
+                <div style="min-width:0">
+                  <div style="font-weight:600;font-size:15px;overflow-wrap:anywhere">{{ a.title }}</div>
+                  <div style="font-size:14px;color:#44546E;overflow-wrap:anywhere">{{ a.level }} · {{ a.detail }}</div>
+                </div>
+              </li>
+            </sc-for>
+          </ul>
+          <sc-if value="{{ v.alertsMore }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ toggleAlerts }}" style="align-self:flex-start;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #B8C5D6;background:#FFFFFF;color:#163A6B;font-weight:600;cursor:pointer">Ver {{ v.alertsHidden }} alerta(s) más</button>
+          </sc-if>
+          <sc-if value="{{ v.alertsAll }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ toggleAlerts }}" style="align-self:flex-start;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #B8C5D6;background:#FFFFFF;color:#163A6B;font-weight:600;cursor:pointer">Mostrar menos</button>
+          </sc-if>
+        </section>
+
+        <section aria-label="Fallas por severidad" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+            <h2 style="margin:0;font-size:18px;font-weight:600">Fallas por severidad</h2>
+            <span style="font-size:13px;color:#44546E">Total S1–S4: {{ v.sevTotal }}</span>
+          </div>
+          <sc-if value="{{ v.sevNA }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:12px;border-radius:8px;background:#FFF8E6;color:#6B4600">La hoja Registro no tiene columnas de severidad S1–S4.</div>
+          </sc-if>
+          <sc-if value="{{ v.sevAvail }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <sc-for list="{{ v.sev }}" as="s" hint-placeholder-count="4">
+                <div style="display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:12px;align-items:center">
+                  <div><div style="font-weight:700">{{ s.code }}</div><div style="font-size:13px;color:#44546E">{{ s.name }}</div></div>
+                  <div style="height:22px;border-radius:4px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:{{ s.w }};background:{{ s.color }}"></div></div>
+                  <div style="text-align:right"><span style="font-size:20px;font-weight:700">{{ s.n }}</span> <span style="font-size:14px;color:#44546E">· {{ s.p }}</span></div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font-size:13px;color:#44546E">Cantidad de casos fallados por severidad (hoja Registro) y porcentaje sobre el total S1–S4.</div>
+          </sc-if>
+        </section>
+      </div>
+
+      <section aria-label="Avance por historia" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px">
+          <h2 style="margin:0;font-size:18px;font-weight:600">Avance por historia de usuario</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:#44546E">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:#163A6B;border-radius:3px"></span>Exitosos</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:#E8710A;border-radius:3px"></span>Fallados</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:#7D8DA6;border-radius:3px"></span>Ejecutados sin clasificar</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border:1px solid #9FB0C7;border-radius:3px;background:repeating-linear-gradient(135deg,#C5D0DF 0 3px,#F2F5F9 3px 6px)"></span>Pendientes por ejecutar</span>
+          </div>
+        </div>
+        <sc-if value="{{ v.rowsEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:14px;color:#44546E">Ninguna historia coincide con los filtros.</div>
+        </sc-if>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <sc-for list="{{ v.bars }}" as="b" hint-placeholder-count="5">
+            <div style="display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:6px 16px;align-items:center">
+              <div style="font-weight:600;font-size:15px;overflow-wrap:anywhere;display:flex;gap:6px;align-items:center">
+                <span>{{ b.name }}</span>
+                <sc-if value="{{ b.flag }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#F2C04D;color:#4A3200">REVISAR</span></sc-if>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div style="flex:1;min-width:0">
+                    <div style="width:{{ b.track }};height:22px;display:flex;border-radius:4px;overflow:hidden;border:1px solid #C5D0DF;background:#F2F5F9">
+                      <div style="width:{{ b.wExi }};background:#163A6B"></div>
+                      <div style="width:{{ b.wFal }};background:#E8710A"></div>
+                      <div style="width:{{ b.wOther }};background:#7D8DA6"></div>
+                      <div style="width:{{ b.wPe }};background:repeating-linear-gradient(135deg,#C5D0DF 0 4px,#F2F5F9 4px 8px)"></div>
+                    </div>
+                  </div>
+                  <div style="flex:none;min-width:140px;text-align:right;font-weight:600;font-size:14px">{{ b.summary }}</div>
+                </div>
+                <div style="font-size:13px;color:#44546E">{{ b.detail }}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-label="Defectos" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px">
+          <h2 style="margin:0;font-size:18px;font-weight:600">Defectos corregidos y pendientes</h2>
+          <span style="font-size:13px;color:#44546E">Hoja “{{ v.def.name }}”</span>
+        </div>
+        <sc-if value="{{ v.def.missing }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:12px 14px;border-radius:8px;background:#FFF8E6;color:#6B4600">El archivo no incluye la hoja “Fallados y corregidos”. No es posible identificar fallas abiertas ni corregidas.</div>
+        </sc-if>
+        <sc-if value="{{ v.def.unusable }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:12px 14px;border-radius:8px;background:#FFF8E6;color:#6B4600">No se reconocieron encabezados en la hoja de defectos.</div>
+        </sc-if>
+        <sc-if value="{{ v.def.noStatus }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:12px 14px;border-radius:8px;background:#FFF8E6;color:#6B4600">La hoja no indica qué defectos están corregidos, por lo que no se muestra el resumen de corregidos y pendientes. Columnas identificadas: {{ v.def.colsTxt }}.</div>
+        </sc-if>
+        <sc-if value="{{ v.def.showSummary }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px">
+            <sc-for list="{{ v.def.tiles }}" as="t" hint-placeholder-count="4">
+              <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px">
+                <div style="font-size:13px;font-weight:600;color:#44546E">{{ t.l }}</div>
+                <div style="font-size:28px;font-weight:700;line-height:1.15">{{ t.n }}</div>
+                <div style="font-size:13px;color:#44546E">{{ t.s }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="height:18px;display:flex;border-radius:4px;overflow:hidden;background:#EEF2F7">
+              <div style="width:{{ v.def.wCorr }};background:#1E7A46"></div>
+              <div style="width:{{ v.def.wOpen }};background:#B42318"></div>
+              <div style="width:{{ v.def.wUnk }};background:repeating-linear-gradient(135deg,#E3B95C 0 4px,#FFF4DB 4px 8px)"></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#44546E">
+              <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#1E7A46;border-radius:2px"></span>Corregidos</span>
+              <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#B42318;border-radius:2px"></span>Pendientes de corregir</span>
+              <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:2px;background:repeating-linear-gradient(135deg,#E3B95C 0 3px,#FFF4DB 3px 6px)"></span>Sin estado</span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ v.def.bySevShow }}" hint-placeholder-val="{{ false }}">
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:520px;font-size:14px">
+              <thead><tr style="border-bottom:2px solid #D6DEE9;color:#44546E;text-align:right">
+                <th style="text-align:left;padding:8px 10px;font-weight:600">Severidad</th><th style="padding:8px 10px;font-weight:600">Total</th><th style="padding:8px 10px;font-weight:600">Corregidos</th><th style="padding:8px 10px;font-weight:600">Pendientes</th><th style="padding:8px 10px;font-weight:600">Sin estado</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{ v.def.bySev }}" as="g" hint-placeholder-count="4">
+                  <tr style="border-bottom:1px solid #E3E9F1;text-align:right">
+                    <td style="text-align:left;padding:8px 10px"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:{{ g.color }}"></span><strong>{{ g.code }}</strong> {{ g.name }}</span></td>
+                    <td style="padding:8px 10px;font-weight:600">{{ g.tot }}</td><td style="padding:8px 10px">{{ g.corr }}</td><td style="padding:8px 10px">{{ g.open }}</td><td style="padding:8px 10px">{{ g.unk }}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+        <sc-if value="{{ v.def.showTrend }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:14px;font-weight:600">Defectos registrados por fecha <span style="font-weight:400;color:#44546E">· columna “{{ v.def.trendCol }}”</span></div>
+            <div style="overflow-x:auto">
+              <div style="display:flex;gap:6px;align-items:flex-end;height:150px;min-width:min-content;padding-top:18px">
+                <sc-for list="{{ v.def.trend }}" as="t" hint-placeholder-count="6">
+                  <div style="width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px">
+                    <span style="font-size:12px;font-weight:600">{{ t.n }}</span>
+                    <div style="width:28px;height:{{ t.h }};min-height:2px;background:#163A6B;border-radius:3px 3px 0 0"></div>
+                    <span style="font-size:11px;color:#44546E;white-space:nowrap">{{ t.d }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ v.def.showList }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:14px;font-weight:600">Detalle <span style="font-weight:400;color:#44546E">· {{ v.def.listCount }}</span></div>
+            <div style="max-height:420px;overflow:auto;border:1px solid #E3E9F1;border-radius:8px">
+              <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px">
+                <thead><tr style="background:#F2F5F9">
+                  <sc-for list="{{ v.def.listCols }}" as="h" hint-placeholder-count="5">
+                    <th style="position:sticky;top:0;background:#F2F5F9;text-align:left;padding:9px 10px;font-weight:600;color:#44546E;border-bottom:2px solid #D6DEE9">{{ h.l }}</th>
+                  </sc-for>
+                </tr></thead>
+                <tbody>
+                  <sc-for list="{{ v.def.list }}" as="r" hint-placeholder-count="4">
+                    <tr style="border-bottom:1px solid #E3E9F1">
+                      <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5">
+                        <td style="padding:8px 10px;vertical-align:top;color:{{ c.c }};font-weight:{{ c.w }}">{{ c.t }}</td>
+                      </sc-for>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+              <sc-if value="{{ v.def.listEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:14px;color:#44546E">Ningún defecto coincide con los filtros.</div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ v.def.showCount }}" hint-placeholder-val="{{ false }}">
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px">
+              <thead><tr style="border-bottom:2px solid #D6DEE9;color:#44546E;text-align:right">
+                <th style="text-align:left;padding:8px 10px;font-weight:600">Historia</th><th style="padding:8px 10px;font-weight:600">Fallados</th><th style="padding:8px 10px;font-weight:600">Corregidos</th><th style="padding:8px 10px;font-weight:600">Pendientes</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{ v.def.countRows }}" as="r" hint-placeholder-count="4">
+                  <tr style="border-bottom:1px solid #E3E9F1;text-align:right">
+                    <td style="text-align:left;padding:8px 10px;font-weight:600">{{ r.h }}</td><td style="padding:8px 10px">{{ r.f }}</td><td style="padding:8px 10px">{{ r.c }}</td><td style="padding:8px 10px">{{ r.o }}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+      </section>
+
+      <section aria-label="Detalle por historia" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px">
+          <h2 style="margin:0;font-size:18px;font-weight:600">Detalle por historia de usuario</h2>
+          <span style="font-size:13px;color:#44546E">Calculado desde la hoja Registro; se excluye la fila de total del Excel</span>
+        </div>
+        <div style="overflow-x:auto;border:1px solid #E3E9F1;border-radius:8px">
+          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:900px">
+            <thead><tr style="background:#F2F5F9">
+              <sc-for list="{{ tableCols }}" as="h" hint-placeholder-count="10">
+                <th style="text-align:{{ h.a }};padding:10px;font-weight:600;color:#44546E;border-bottom:2px solid #D6DEE9;white-space:nowrap">{{ h.l }}</th>
+              </sc-for>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{ v.rows }}" as="r" hint-placeholder-count="5">
+                <tr style="border-bottom:1px solid #E3E9F1;background:{{ r.bg }}">
+                  <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="10">
+                    <td style="padding:9px 10px;text-align:{{ c.a }};color:{{ c.c }};font-weight:{{ c.w }};vertical-align:top;white-space:{{ c.ws }}">
+                      <span>{{ c.t }}</span>
+                      <sc-if value="{{ c.flag }}" hint-placeholder-val="{{ false }}"> <span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#F2C04D;color:#4A3200;margin-left:6px">REVISAR</span></sc-if>
+                    </td>
+                  </sc-for>
+                </tr>
+              </sc-for>
+              <tr style="background:#E8EEF8;border-top:2px solid #A9BBD8">
+                <sc-for list="{{ v.totRow.cells }}" as="c" hint-placeholder-count="10">
+                  <td style="padding:10px;text-align:{{ c.a }};color:{{ c.c }};font-weight:700;white-space:{{ c.ws }}">{{ c.t }}</td>
+                </sc-for>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <sc-if value="{{ showSource }}" hint-placeholder-val="{{ true }}">
+        <section aria-label="Fuente y validación" style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px">
+            <h2 style="margin:0;font-size:18px;font-weight:600">Fuente y validación de datos</h2>
+            <button onClick="{{ clearData }}" style="min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #B8C5D6;background:#FFFFFF;color:#163A6B;font-weight:600;cursor:pointer">Quitar datos de este navegador</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px">
+            <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-size:13px;color:#44546E">Archivo</div><div style="font-weight:600;overflow-wrap:anywhere">{{ v.fileName }}</div></div>
+            <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-size:13px;color:#44546E">Cargado en el dashboard</div><div style="font-weight:600">{{ v.loadedTxt }}</div></div>
+            <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px"><div style="font-size:13px;color:#44546E">Última modificación del archivo</div><div style="font-weight:600">{{ v.fileModTxt }}</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px">
+            <sc-for list="{{ v.sheets }}" as="s" hint-placeholder-count="4">
+              <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 14px;display:flex;gap:10px">
+                <span style="font-weight:700;color:{{ s.c }}">{{ s.mark }}</span>
+                <div><div style="font-weight:600">{{ s.label }}</div><div style="font-size:13px;color:{{ s.c }}">{{ s.name }}</div><div style="font-size:13px;color:#44546E">{{ s.role }}</div></div>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ v.warnDatosAny }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid #E3B95C;background:#FFF8E6;border-radius:10px;padding:12px 16px">
+              <div style="font-weight:700;color:#6B4600;margin-bottom:6px">Validaciones que requieren revisión ({{ v.warnDatosN }})</div>
+              <ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:#4A3200">
+                <sc-for list="{{ v.warnDatos }}" as="w" hint-placeholder-count="2"><li>{{ w.t }}</li></sc-for>
+              </ul>
+            </div>
+          </sc-if>
+          <sc-if value="{{ v.warnInfoAny }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid #D6DEE9;border-radius:10px;padding:12px 16px">
+              <div style="font-weight:600;margin-bottom:6px">Notas</div>
+              <ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:#44546E">
+                <sc-for list="{{ v.warnInfo }}" as="w" hint-placeholder-count="2"><li>{{ w.t }}</li></sc-for>
+              </ul>
+            </div>
+          </sc-if>
+          <details style="border:1px solid #D6DEE9;border-radius:10px;padding:10px 16px">
+            <summary style="cursor:pointer;font-weight:600;min-height:28px">Columnas identificadas en el archivo</summary>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:10px">
+              <div>
+                <div style="font-size:13px;font-weight:600;color:#44546E;margin-bottom:6px">Registro</div>
+                <sc-for list="{{ v.regCols }}" as="c" hint-placeholder-count="6">
+                  <div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #EEF2F7;font-size:14px"><span>{{ c.field }}</span><span style="color:{{ c.c }};text-align:right">{{ c.header }}</span></div>
+                </sc-for>
+              </div>
+              <sc-if value="{{ v.defColsAny }}" hint-placeholder-val="{{ false }}">
+                <div>
+                  <div style="font-size:13px;font-weight:600;color:#44546E;margin-bottom:6px">Fallados y corregidos</div>
+                  <sc-for list="{{ v.defCols }}" as="c" hint-placeholder-count="4">
+                    <div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #EEF2F7;font-size:14px"><span>{{ c.field }}</span><span style="text-align:right">{{ c.header }}</span></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </details>
+        </section>
+      </sc-if>
+    </sc-if>
+
+    <footer style="font-size:13px;color:#44546E;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;padding:4px 2px 16px">
+      <span>Uso interno Chedraui. El archivo se procesa localmente en este navegador; no se envía a servidores externos.</span>
+      <span>Las tendencias solo se muestran si el Excel incluye fechas.</span>
+    </footer>
+  </main>
+
+  <sc-if value="{{ dragging }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(10,31,68,.82);display:flex;align-items:center;justify-content:center;z-index:40;pointer-events:none">
+      <div style="border:3px dashed #F28C28;border-radius:18px;padding:40px 56px;color:#FFFFFF;font-size:22px;font-weight:600;text-align:center">Suelta el archivo .xlsx para actualizar</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+    <div role="status" aria-live="polite" style="position:fixed;inset:0;background:rgba(242,245,249,.85);display:flex;align-items:center;justify-content:center;z-index:50">
+      <div style="background:#FFFFFF;border:1px solid #D6DEE9;border-radius:14px;padding:24px 28px;display:flex;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(10,31,68,.15);max-width:92vw">
+        {{ spinner }}
+        <div>
+          <div style="font-weight:600;font-size:16px">Procesando archivo…</div>
+          <div style="font-size:14px;color:#44546E;overflow-wrap:anywhere">{{ loadingName }} · validando hojas y columnas</div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" aria-live="polite" style="position:fixed;right:20px;bottom:20px;z-index:60;background:#155C34;color:#FFFFFF;border-radius:10px;padding:14px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(10,31,68,.25);max-width:min(440px,calc(100vw - 40px))">
+      <span style="font-size:18px;font-weight:700">✓</span>
+      <div style="font-size:15px">{{ toastText }}</div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;barMode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;relative&quot;,&quot;absolute&quot;],&quot;default&quot;:&quot;relative&quot;,&quot;tsType&quot;:&quot;'relative' | 'absolute'&quot;,&quot;section&quot;:&quot;Visualización&quot;},&quot;alertLimit&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:6,&quot;min&quot;:3,&quot;max&quot;:30,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Visualización&quot;},&quot;showSource&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Visualización&quot;}}">
+class Component extends DCLogic {
+  static LS = 'chedraui-uat-dashboard:last-valid-v1';
+  state = { data: null, loading: false, loadingName: '', loadErr: null, toast: null, fHist: '', fSev: [], fStory: '', fDef: '', allAlerts: false, drag: false, ready: false };
+  fileRef = React.createRef();
+
+  componentDidMount() {
+    this.poll = setInterval(() => { if (window.UATParser) { clearInterval(this.poll); this.setState({ ready: true }); } }, 100);
+    try {
+      const raw = localStorage.getItem(Component.LS);
+      if (raw) { const d = JSON.parse(raw); if (d && d.version === 1 && Array.isArray(d.stories)) this.setState({ data: d }); }
+    } catch (e) {}
+    window.__uatApplyWorkbook = (wb, name) => this.apply(wb, name, Date.now());
+  }
+  componentWillUnmount() { clearInterval(this.poll); clearTimeout(this.tt); }
+
+  waitLibs() {
+    return new Promise((res, rej) => {
+      let n = 0;
+      const t = setInterval(() => {
+        if (window.XLSX && window.UATParser) { clearInterval(t); res(); }
+        else if (++n > 150) { clearInterval(t); rej(new Error('No se pudo cargar el lector de Excel. Revisa tu conexión e inténtalo de nuevo.')); }
+      }, 100);
+    });
+  }
+  async load(file) {
+    if (!/\.xlsx$/i.test(file.name)) return this.fail(file.name, ['El archivo debe tener formato .xlsx. Si es .xls o .csv, ábrelo en Excel y guárdalo como “Libro de Excel (.xlsx)”.']);
+    this.setState({ loading: true, loadingName: file.name, toast: null });
+    try {
+      await this.waitLibs();
+      const buf = await file.arrayBuffer();
+      const wb = window.XLSX.read(buf, { type: 'array', cellDates: true });
+      this.apply(wb, file.name, file.lastModified);
+    } catch (err) {
+      const m = String(err && err.message || err);
+      this.fail(file.name, [/password|encrypt/i.test(m) ? 'El archivo está protegido con contraseña. Guarda una copia sin protección y vuelve a subirla.' : /lector/.test(m) ? m : 'No se pudo leer el archivo. Verifica que sea un Excel .xlsx válido y que no esté dañado.']);
+    }
+  }
+  apply(wb, name, mod) {
+    const res = window.UATParser.parse(wb, name);
+    if (res.errors.length) return this.fail(name, res.errors);
+    const d = res.data;
+    d.loadedAt = new Date().toISOString();
+    d.fileModified = mod ? new Date(mod).toISOString() : null;
+    this.setState({ data: d, loading: false, loadErr: null, fHist: '', fSev: [], fStory: '', fDef: '', allAlerts: false });
+    this.showToast(`Datos actualizados: ${d.stories.length} historias de “${name}”.`);
+    try { localStorage.setItem(Component.LS, JSON.stringify(d)); } catch (e) {}
+  }
+  fail(name, errors) {
+    const prev = this.state.data;
+    this.setState({
+      loading: false,
+      loadErr: {
+        name: `“${name}”`,
+        errors: errors.map(t => ({ t })),
+        keepTxt: prev ? `Se conserva la última carga válida: “${prev.fileName}”, cargada el ${window.UATParser ? window.UATParser.fmtDT(prev.loadedAt) : prev.loadedAt}.` : 'Aún no hay datos válidos cargados.'
+      }
+    });
+  }
+  showToast(text) {
+    clearTimeout(this.tt);
+    this.setState({ toast: { text } });
+    this.tt = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+
+  renderVals() {
+    const st = this.state, P = window.UATParser;
+    const hasData = !!(st.data && P);
+    const v = hasData ? P.view(st.data, { hist: st.fHist, sev: st.fSev, story: st.fStory, def: st.fDef }, { barMode: this.props.barMode, alertLimit: this.props.alertLimit ?? 6, allAlerts: st.allAlerts }) : null;
+    const SEVC = { S1: '#B42318', S2: '#B3460C', S3: '#8A6700', S4: '#56657C' };
+    return {
+      v, hasData, noData: !st.data,
+      fileRef: this.fileRef,
+      pick: () => this.fileRef.current && this.fileRef.current.click(),
+      onFile: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) this.load(f); },
+      onDragOver: e => { e.preventDefault(); if (!st.drag) this.setState({ drag: true }); },
+      onDragLeave: e => { if (e.relatedTarget == null || !e.currentTarget.contains(e.relatedTarget)) this.setState({ drag: false }); },
+      onDrop: e => { e.preventDefault(); this.setState({ drag: false }); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) this.load(f); },
+      dragging: st.drag, dropBorder: st.drag ? '#E8710A' : '#B8C5D6',
+      loading: st.loading, loadingName: st.loadingName,
+      hasToast: !!st.toast, toastText: st.toast ? st.toast.text : '',
+      hasLoadErr: !!st.loadErr, loadErr: st.loadErr || { name: '', errors: [], keepTxt: '' },
+      dismissErr: () => this.setState({ loadErr: null }),
+      fHist: st.fHist, fStory: st.fStory, fDef: st.fDef,
+      onHist: e => this.setState({ fHist: e.target.value }),
+      onStory: e => this.setState({ fStory: e.target.value }),
+      onDef: e => this.setState({ fDef: e.target.value }),
+      clearFilters: () => this.setState({ fHist: '', fSev: [], fStory: '', fDef: '' }),
+      sevChips: ['S1', 'S2', 'S3', 'S4'].map(code => {
+        const on = st.fSev.includes(code);
+        return {
+          label: on ? '✓ ' + code : code, pressed: on ? 'true' : 'false',
+          bg: on ? SEVC[code] : '#FFFFFF', fg: on ? '#FFFFFF' : SEVC[code], border: on ? SEVC[code] : '#B8C5D6',
+          onClick: () => this.setState(s => ({ fSev: s.fSev.includes(code) ? s.fSev.filter(x => x !== code) : s.fSev.concat(code) }))
+        };
+      }),
+      toggleAlerts: () => this.setState(s => ({ allAlerts: !s.allAlerts })),
+      alertsCountTxt: v ? `${v.alertsCount} en total` : '',
+      tableCols: v ? v.cols.map(c => ({ l: c.l, a: c.a || 'right' })) : [],
+      showSource: this.props.showSource ?? true,
+      clearData: () => { try { localStorage.removeItem(Component.LS); } catch (e) {} this.setState({ data: null, loadErr: null, fHist: '', fSev: [], fStory: '', fDef: '' }); },
+      spinner: React.createElement('span', { 'aria-hidden': true, style: { width: 30, height: 30, flex: 'none', borderRadius: '50%', border: '3px solid #D6DEE9', borderTopColor: '#E8710A', animation: 'uatspin .8s linear infinite', display: 'inline-block' } })
+    };
+  }
+}
+</script>
+</body>
+</html>
